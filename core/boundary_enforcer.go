@@ -8,6 +8,8 @@ import (
 	"strings"
 	"sync"
 	"time"
+
+	"github.com/pngen/jib/slhdsa"
 )
 
 // BoundaryEnforcer enforces jurisdictional boundaries on intelligence execution.
@@ -124,22 +126,35 @@ func (be *BoundaryEnforcer) BindArtifactToJurisdiction(
 	}
 	timestamp := time.Now().Unix()
 	bindingID := fmt.Sprintf("%x", nonce)
+	slhKey, slhPublic, err := BindingSLHDSAKey(privateKey)
+	if err != nil {
+		return nil, &InvalidJurisdictionBinding{JIBError: JIBError{Message: err.Error()}}
+	}
 
 	binding := &CryptographicBinding{
 		ID:                 bindingID,
 		ArtifactID:         artifactID,
 		JurisdictionID:     jurisdictionID,
 		BindingType:        bindingType,
-		SignatureAlgorithm: "Ed25519",
+		SignatureAlgorithm: BindingAlgorithm,
 		PublicKey:          privateKey.Public().(ed25519.PublicKey),
 		Signature:          []byte{},
+		SLHDSAPublicKey:    slhPublic,
 		ArtifactHash:       artifactHash,
 		Timestamp:          timestamp,
 	}
 
-	canonical := binding.CanonicalForm()
-	signature := ed25519.Sign(privateKey, []byte(canonical))
-	binding.Signature = signature
+	// Both signatures cover the same canonical form, which names both keys.
+	// SLH-DSA signs with fresh randomness (FIPS 205's hedged variant).
+	canonical := []byte(binding.CanonicalForm())
+	binding.Signature = ed25519.Sign(privateKey, canonical)
+	addRand := make([]byte, 16)
+	if _, err := rand.Read(addRand); err != nil {
+		return nil, &InvalidJurisdictionBinding{JIBError: JIBError{Message: fmt.Sprintf("failed to sign the binding: %v", err)}}
+	}
+	if binding.SLHDSASignature, err = slhdsa.SLHDSASign(slhdsa.SLHDSASHA2128f, slhKey, canonical, []byte(BindingContext), addRand); err != nil {
+		return nil, &InvalidJurisdictionBinding{JIBError: JIBError{Message: fmt.Sprintf("failed to sign the binding: %v", err)}}
+	}
 
 	if _, exists := be.BoundArtifacts[artifactID]; !exists {
 		be.BoundArtifacts[artifactID] = make([]*CryptographicBinding, 0)

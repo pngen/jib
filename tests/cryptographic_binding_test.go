@@ -7,6 +7,7 @@ import (
 	"time"
 
 	"github.com/pngen/jib/core"
+	"github.com/pngen/jib/slhdsa"
 )
 
 func TestCryptographicBindingVerification(t *testing.T) {
@@ -15,6 +16,10 @@ func TestCryptographicBindingVerification(t *testing.T) {
 	if err != nil {
 		t.Fatalf("Failed to generate key pair: %v", err)
 	}
+	slhKey, slhPublic, err := core.BindingSLHDSAKey(privateKey)
+	if err != nil {
+		t.Fatal(err)
+	}
 
 	// Create a binding
 	binding := &core.CryptographicBinding{
@@ -22,16 +27,21 @@ func TestCryptographicBindingVerification(t *testing.T) {
 		ArtifactID:         "model-x",
 		JurisdictionID:     "us-ca",
 		BindingType:        "static",
-		SignatureAlgorithm: "Ed25519",
+		SignatureAlgorithm: core.BindingAlgorithm,
 		PublicKey:          publicKey,
 		Signature:          []byte{},
+		SLHDSAPublicKey:    slhPublic,
 		ArtifactHash:       "abc123def456",
 		Timestamp:          1234567890,
 	}
 
-	// Sign the binding
+	// Sign the binding, with both keys
 	canonical := binding.CanonicalForm()
 	signature := ed25519.Sign(privateKey, []byte(canonical))
+	slhSignature, err := slhdsa.SLHDSASign(slhdsa.SLHDSASHA2128f, slhKey, []byte(canonical), []byte(core.BindingContext), nil)
+	if err != nil {
+		t.Fatal(err)
+	}
 
 	// Update binding with signature
 	bindingWithSig := &core.CryptographicBinding{
@@ -42,6 +52,8 @@ func TestCryptographicBindingVerification(t *testing.T) {
 		SignatureAlgorithm: binding.SignatureAlgorithm,
 		PublicKey:          binding.PublicKey,
 		Signature:          signature,
+		SLHDSAPublicKey:    binding.SLHDSAPublicKey,
+		SLHDSASignature:    slhSignature,
 		ArtifactHash:       binding.ArtifactHash,
 		Timestamp:          binding.Timestamp,
 	}
@@ -155,14 +167,19 @@ func TestThresholdSignature(t *testing.T) {
 	}
 
 	// Create binding
+	_, slhPublic, err := core.BindingSLHDSAKey(privateKeys[0])
+	if err != nil {
+		t.Fatal(err)
+	}
 	binding := &core.CryptographicBinding{
 		ID:                 "test-binding",
 		ArtifactID:         "model-x",
 		JurisdictionID:     "us-ca",
 		BindingType:        "static",
-		SignatureAlgorithm: "Ed25519",
+		SignatureAlgorithm: core.BindingAlgorithm,
 		PublicKey:          publicKeys[0],
 		Signature:          []byte{},
+		SLHDSAPublicKey:    slhPublic,
 		ArtifactHash:       "abc123def456",
 		Timestamp:          1234567890,
 	}

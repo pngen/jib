@@ -239,6 +239,8 @@ func TestEnforcementDeniesInvalidCryptographicBinding(t *testing.T) {
 		SignatureAlgorithm: validBinding.SignatureAlgorithm,
 		PublicKey:          validBinding.PublicKey,
 		Signature:          []byte("INVALID_SIGNATURE"), // Tampered!
+		SLHDSAPublicKey:    validBinding.SLHDSAPublicKey,
+		SLHDSASignature:    validBinding.SLHDSASignature,
 		ArtifactHash:       validBinding.ArtifactHash,
 		Timestamp:          validBinding.Timestamp,
 	}

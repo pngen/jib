@@ -123,8 +123,9 @@ func TestBoundaryConflictsAreOrderIndependentAndReturnedBindingIsDetached(t *tes
 func TestMalformedPublicKeyFailsClosedWithoutPanic(t *testing.T) {
 	binding := &core.CryptographicBinding{
 		ID: "binding", ArtifactID: "artifact", JurisdictionID: "jurisdiction",
-		BindingType: core.DefaultBindingType, SignatureAlgorithm: "Ed25519",
+		BindingType: core.DefaultBindingType, SignatureAlgorithm: core.BindingAlgorithm,
 		PublicKey: []byte{1}, Signature: make([]byte, ed25519.SignatureSize),
+		SLHDSAPublicKey: []byte{1}, SLHDSASignature: []byte{1},
 		ArtifactHash: "hash", Timestamp: 1,
 	}
 	if binding.Verify() {
@@ -183,10 +184,14 @@ func TestThresholdSigningRejectsInvalidOrUntrustedSigners(t *testing.T) {
 		t.Fatal(err)
 	}
 	publicB := privateB.Public().(ed25519.PublicKey)
+	_, slhPublicA, err := core.BindingSLHDSAKey(privateA)
+	if err != nil {
+		t.Fatal(err)
+	}
 	binding := &core.CryptographicBinding{
 		ID: "binding", ArtifactID: "artifact", JurisdictionID: "jurisdiction",
-		BindingType: core.DefaultBindingType, SignatureAlgorithm: "Ed25519",
-		PublicKey: publicA, ArtifactHash: "hash", Timestamp: 1,
+		BindingType: core.DefaultBindingType, SignatureAlgorithm: core.BindingAlgorithm,
+		PublicKey: publicA, SLHDSAPublicKey: slhPublicA, ArtifactHash: "hash", Timestamp: 1,
 	}
 
 	if _, err := core.NewThresholdSignature(0, 3).SignWithThreshold(binding, nil); err == nil {

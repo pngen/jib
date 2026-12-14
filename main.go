@@ -1,14 +1,7 @@
 package main
 
-import (
-    "fmt"
-    "time"
-)
+import "github.com/pngen/jib/decision"
 
 func main() {
-	fmt.Println("jib layer running...")
-
-    for {
-        time.Sleep(time.Hour)
-    }
+	decision.Run()
 }

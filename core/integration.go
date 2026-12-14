@@ -189,6 +189,8 @@ func cloneIntegrationBinding(binding *CryptographicBinding) *CryptographicBindin
 	clone := *binding
 	clone.PublicKey = append([]byte(nil), binding.PublicKey...)
 	clone.Signature = append([]byte(nil), binding.Signature...)
+	clone.SLHDSAPublicKey = append([]byte(nil), binding.SLHDSAPublicKey...)
+	clone.SLHDSASignature = append([]byte(nil), binding.SLHDSASignature...)
 	return &clone
 }
 
@@ -203,6 +205,8 @@ func equalIntegrationBindings(left, right *CryptographicBinding) bool {
 		left.SignatureAlgorithm == right.SignatureAlgorithm &&
 		bytes.Equal(left.PublicKey, right.PublicKey) &&
 		bytes.Equal(left.Signature, right.Signature) &&
+		bytes.Equal(left.SLHDSAPublicKey, right.SLHDSAPublicKey) &&
+		bytes.Equal(left.SLHDSASignature, right.SLHDSASignature) &&
 		left.ArtifactHash == right.ArtifactHash &&
 		left.Timestamp == right.Timestamp
 }
